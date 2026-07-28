@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, viewport-fit=cover">
+  <title>学习花园 - Pony的商店</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Comic Sans MS', 'Chalkboard SE', 'Hiragino Sans', 'PingFang SC', sans-serif;
+      background: #e2f0d9;
+      background-image: radial-gradient(circle at 20% 30%, #c8e6b5 2%, transparent 2%),
+                        radial-gradient(circle at 80% 70%, #a5d6a7 3%, transparent 3%);
+      background-size: 50px 50px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 10px 10px 30px;
+      overflow-x: hidden;
+    }
+    .container {
+      width: 100%;
+      max-width: 800px;
+      background: rgba(255, 251, 235, 0.92);
+      border: 4px solid #8b5a2b;
+      border-radius: 40px 40px 20px 20px;
+      box-shadow: 0 12px 0 #5d3a1a, 0 15px 25px rgba(0,0,0,0.3);
+      overflow: hidden;
+      position: relative;
+      backdrop-filter: blur(8px);
+    }
+    .sun-bar {
+      background: linear-gradient(180deg, #fbd14b 0%, #f7a81b 100%);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 4px solid #b45f06;
+      color: #5d3a1a;
+      font-size: 1.5rem;
+      font-weight: bold;
+      text-shadow: 2px 2px 0 rgba(255,255,255,0.5);
+      border-radius: 35px 35px 0 0;
+    }
+    .sun-icon { font-size: 2.2rem; margin-right: 10px; filter: drop-shadow(0 4px 2px #b45309); animation: wobble 2s infinite; }
+    @keyframes wobble { 0%,100%{ transform: rotate(0deg); } 25%{ transform: rotate(10deg); } 75%{ transform: rotate(-8deg); } }
+    .sun-count { background: #fffef0; padding: 4px 18px; border-radius: 30px; border: 3px solid #b45f06; font-size: 1.8rem; display: flex; align-items: center; gap: 5px; }
+    .daily-bonus-btn { background: #ffb347; border: 3px solid #8b5a2b; border-radius: 20px; padding: 6px 12px; font-size: 0.9rem; font-weight: bold; color: #4a2c0a; cursor: pointer; box-shadow: 0 3px 0 #7b4a1e; }
+    .daily-bonus-btn:active { transform: translateY(2px); box-shadow: none; } .daily-bonus-btn:disabled { opacity: 0.6; }
+
+    .section-title {
+      font-size: 1.1rem;
+      font-weight: bold;
+      color: #4a2e1a;
+      margin: 12px 15px 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .gardens { display: flex; flex-wrap: wrap; gap: 12px; padding: 10px 15px 15px; }
+    .daily-group {
+      border: 3px dashed #8b5a2b;
+      border-radius: 25px;
+      padding: 10px;
+      background: rgba(255,255,240,0.5);
+      margin-bottom: 10px;
+    }
+    .garden-card {
+      flex: 1 1 calc(50% - 12px);
+      min-width: 140px;
+      background: #fefae0;
+      border: 4px solid #6b4c2a;
+      border-radius: 25px;
+      padding: 10px;
+      box-shadow: 0 6px 0 #4a3620, inset 0 -10px 0 rgba(0,0,0,0.1);
+      cursor: pointer;
+      transition: 0.2s;
+      position: relative;
+      overflow: visible;
+    }
+    .garden-card:active { transform: scale(0.96); }
+    .garden-emoji { font-size: 2.8rem; text-align: center; filter: drop-shadow(0 4px 2px #3a2a1a); }
+    .garden-title { font-size: 1.1rem; font-weight: bold; text-align: center; color: #4b2e1a; background: #e7c27d; margin: 6px -5px -5px; padding: 5px; border-radius: 15px 15px 0 0; border-top: 3px solid #8b5a2b; }
+    .task-progress { font-size: 0.8rem; text-align: center; color: #5c3b1a; margin-top: 4px; }
+
+    .zombie-badge { position: absolute; top: -10px; right: -10px; font-size: 2.4rem; filter: drop-shadow(0 4px 4px #000); z-index: 5; pointer-events: none; }
+    .zombie-healthy { animation: zombieAngry 0.6s infinite; }
+    @keyframes zombieAngry { 0%,100%{ transform: rotate(0deg); } 25%{ transform: rotate(10deg); } 75%{ transform: rotate(-10deg); } }
+    .zombie-injured { animation: zombieHurt 0.8s infinite; filter: drop-shadow(0 2px 2px #f00); }
+    @keyframes zombieHurt { 0%,100%{ transform: rotate(0deg) translateY(0); } 50%{ transform: rotate(5deg) translateY(-3px); } }
+    .zombie-bubble { position: absolute; top: -30px; right: 30px; background: #fff; border: 2px solid #333; border-radius: 20px; padding: 2px 8px; font-size: 0.7rem; color: #c00; animation: bubbleFloat 2s infinite; white-space: nowrap; z-index: 6; pointer-events: none; }
+    @keyframes bubbleFloat { 0%,100%{ transform: translateY(0); } 50%{ transform: translateY(-6px); } }
+
+    .hammer-strike { position: absolute; font-size: 2.5rem; z-index: 15; pointer-events: none; animation: hammerHit 0.6s ease-out forwards; }
+    @keyframes hammerHit { 0% { transform: translate(-20px, -30px) rotate(-60deg); opacity: 0; } 40% { transform: translate(10px, -5px) rotate(10deg); opacity: 1; } 100% { transform: translate(30px, 10px) rotate(30deg); opacity: 0; } }
+    .plant-strike { position: absolute; font-size: 2.8rem; z-index: 10; pointer-events: none; animation: strikeHit 0.8s ease-out forwards; }
+    @keyframes strikeHit { 0% { transform: translate(0, 0) scale(0); opacity: 0; } 30% { transform: translate(20px, -10px) scale(1.2); opacity: 1; } 100% { transform: translate(80px, -50px) scale(0.8); opacity: 0; } }
+    .zombie-fly { animation: zombieFly 0.5s forwards; }
+    @keyframes zombieFly { 0% { transform: rotate(0deg) scale(1); opacity:1; } 100% { transform: rotate(360deg) scale(0); opacity:0; } }
+    .plant-guard { position: absolute; bottom: 5px; right: 5px; font-size: 1.8rem; filter: drop-shadow(0 2px 2px #000); }
+
+    .weekly-card { background: #fef3c7; border: 4px dashed #d4a373; border-radius: 25px; padding: 10px; box-shadow: 0 6px 0 #b07d4b; cursor: pointer; text-align: center; }
+    .weekly-card .garden-emoji { font-size: 2.8rem; }
+
+    .nav { display: flex; justify-content: space-around; background: linear-gradient(180deg, #c89a5e 0%, #b17a3a 100%); border-top: 4px solid #6b4a24; padding: 10px 0 12px; border-radius: 0 0 20px 20px; }
+    .nav-btn { background: #ffecb3; border: 3px solid #5d3a1a; border-radius: 20px; padding: 8px 14px; font-weight: bold; color: #3e2b13; box-shadow: 0 3px 0 #5a3a1c; cursor: pointer; font-size: 0.85rem; }
+    .nav-btn:active { transform: translateY(2px); box-shadow: none; } .nav-btn.active { background: #f7d44a; box-shadow: 0 0 0 3px #f9a826; }
+
+    .modal { position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 20; }
+    .modal-content { background: #fef7e0; border: 5px solid #6b4226; border-radius: 35px; padding: 20px; width: 90%; max-width: 400px; box-shadow: 0 15px 0 #4a2e1a; max-height: 80vh; overflow-y: auto; }
+    .task-item { display: flex; align-items: center; justify-content: space-between; background: #fffaf0; border: 3px solid #b48b5a; border-radius: 18px; padding: 10px 14px; margin: 8px 0; font-size: 1rem; box-shadow: 0 4px 0 #7b5a3a; }
+    .task-item.done { background: #d4edc9; border-color: #5a8f3c; text-decoration: line-through; opacity: 0.8; }
+    .task-btn { background: #ffb703; border: none; border-radius: 20px; padding: 6px 14px; font-weight: bold; color: #3a2a0b; box-shadow: 0 3px 0 #b47c2e; cursor: pointer; }
+
+    .parent-panel { background: #f3e1c1; border-radius: 30px; padding: 15px; margin: 10px; border: 4px solid #6b4a24; }
+    button { font-family: inherit; background: #fada7a; border: 3px solid #7b5a2b; border-radius: 15px; padding: 6px 12px; font-weight: bold; cursor: pointer; }
+    input, textarea { border: 3px solid #b48b5a; border-radius: 12px; padding: 6px 10px; font-family: inherit; width: 100%; margin: 5px 0; }
+    .parent-entry { position: fixed; bottom: 80px; right: 15px; font-size: 2rem; opacity: 0.4; z-index: 30; cursor: pointer; animation: float 3s infinite; }
+    @keyframes float { 0%,100%{ transform: translateY(0); } 50%{ transform: translateY(-6px); } }
+    .stats-table { width:100%; border-collapse:collapse; font-size:0.8rem; margin:5px 0; }
+    .stats-table th,.stats-table td { border:2px solid #8b5a2b; padding:4px; text-align:center; }
+  </style>
+</head>
+<body>
+<div class="container" id="appContainer">
+  <div id="childView">
+    <div class="sun-bar">
+      <div style="display:flex; align-items:center;"><span class="sun-icon">🌻</span><span class="sun-count" id="sunDisplay">0 ☀️</span></div>
+      <button class="daily-bonus-btn" id="dailyBonusBtn" disabled>🎁 全勤+5</button>
+    </div>
+    <div id="gardensContainer"></div>
+    <div class="nav">
+      <div class="nav-btn active" data-view="garden">🏡 花园</div>
+      <div class="nav-btn" data-view="shop">🛒 Pony商店</div>
+      <div class="nav-btn" data-view="history">📜 记录</div>
+    </div>
+  </div>
+  <div id="parentView" style="display:none; padding:15px;">
+    <h2 style="color:#4a2e1a;">👨‍🌾 家长控制台</h2>
+    <button id="closeParentBtn" style="float:right;">✖ 返回</button>
+    <div class="parent-panel"><h3>🔐 修改密码</h3><input type="password" id="newPassword" placeholder="新密码"><button id="savePasswordBtn">保存</button></div>
+    <div class="parent-panel"><h3>📋 每日任务管理</h3><div id="parentCategories"></div><button id="addCategoryBtn">➕ 添加分类</button></div>
+    <div class="parent-panel"><h3>📅 每周任务管理 (每周一重置)</h3><div id="parentOptionalTasks"></div><button id="addOptionalTaskBtn">➕ 添加每周任务</button></div>
+    <div class="parent-panel"><h3>🎁 Pony商店管理</h3><div id="parentShopItems"></div><button id="addShopItemBtn">➕ 添加商品</button></div>
+    <div class="parent-panel"><h3>⏳ 待审批</h3><div id="approvalList"></div></div>
+    <div class="parent-panel"><h3>📈 学习统计</h3><div id="statsArea"></div></div>
+    <div class="parent-panel"><h3>📦 同步</h3><button id="exportDataBtn">📤 导出</button> <input type="file" id="importFileInput" accept=".json" style="display:none;"><button id="importDataBtn">📥 导入</button></div>
+  </div>
+</div>
+<div id="taskModal" class="modal" style="display:none;"><div class="modal-content"><h3 id="modalTitle"></h3><div id="modalTasks"></div><button id="closeModalBtn" style="margin-top:12px;">关闭</button></div></div>
+<div class="parent-entry" id="parentEntry">🌼</div>
+<script>
+(function() {
+  const STORAGE_KEY = 'garden_v7';
+  let data = {
+    password: '2026', lastDate: getTodayStr(), lastWeekReset: getWeekKey(),
+    categories: [
+      { name: '语文', tasks: [
+        {id:'c1',name:'337阅读法朗读',sun:10,done:false},
+        {id:'c2',name:'语文Pad天天练',sun:10,done:false},
+        {id:'c3',name:'语文教辅过课本',sun:10,done:false}
+      ]},
+      { name: '数学', tasks: [
+        {id:'c4',name:'高斯数学/学而思(二选一)',sun:12,done:false},
+        {id:'c5',name:'数学Pad天天练',sun:12,done:false},
+        {id:'c6',name:'数学教辅过课本',sun:12,done:false}
+      ]},
+      { name: '英语', tasks: [
+        {id:'c7',name:'星火英语三年级短文朗读',sun:10,done:false},
+        {id:'c8',name:'英语短文背诵',sun:12,done:false},
+        {id:'c9',name:'多邻国+百词斩',sun:8,done:false},
+        {id:'c10',name:'英语语法天天练(Pad)',sun:10,done:false},
+        {id:'c11',name:'三年级英语教辅过课本',sun:10,done:false},
+        {id:'c12',name:'星火英语听力+阅读(二年级)',sun:12,done:false},
+        {id:'c13',name:'洪恩英语语法',sun:10,done:false}
+      ]},
+      { name: '运动', tasks: [
+        {id:'c14',name:'每日运动四选一',sun:15,done:false}
+      ]}
+    ],
+    optionalTasks: [],
+    sun: 0,
+    shopItems: [
+      {id:'s1',name:'免做作业卡',cost:200,desc:'免一次家庭作业',needApproval:true,stock:-1},
+      {id:'s2',name:'决定晚餐菜单',cost:150,desc:'今晚你说了算',needApproval:false,stock:-1}
+    ],
+    pendingApprovals: [],
+    history: [],
+    dailyBonusClaimed: false
+  };
+  function getTodayStr() { return new Date().toISOString().split('T')[0]; }
+  function getWeekKey() { const d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()-d.getDay()+1); return d.toISOString().split('T')[0]; }
+  function loadData() {
+    const s = localStorage.getItem(STORAGE_KEY); if(s) try { data = Object.assign(data, JSON.parse(s)); } catch(e){}
+    if(!data.optionalTasks) data.optionalTasks = [];
+    if(!data.lastWeekReset) data.lastWeekReset = getWeekKey();
+    checkDayReset(); checkWeekReset();
+  }
+  function saveData() { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+  function checkDayReset() {
+    if(data.lastDate !== getTodayStr()) {
+      data.categories.forEach(c=>c.tasks.forEach(t=>t.done=false));
+      data.dailyBonusClaimed = false;
+      data.lastDate = getTodayStr();
+      saveData();
+    }
+  }
+  function checkWeekReset() {
+    const wk = getWeekKey();
+    if(data.lastWeekReset !== wk) {
+      data.optionalTasks.forEach(t=>t.done=false);
+      data.lastWeekReset = wk;
+      saveData();
+    }
+  }
+  function allRequiredDone() { return data.categories.every(c=>c.tasks.every(t=>t.done)); }
+  function generateId() { return Date.now().toString(36)+Math.random().toString(36).substr(2,5); }
+
+  const sunDisp = document.getElementById('sunDisplay');
+  const gardensContainer = document.getElementById('gardensContainer');
+  const bonusBtn = document.getElementById('dailyBonusBtn');
+  const navBtns = document.querySelectorAll('.nav-btn');
+  let view = 'garden';
+
+  function updateSun() { sunDisp.textContent = data.sun + ' ☀️'; }
+
+  function renderGardens() {
+    gardensContainer.innerHTML = '';
+
+    // 每日任务标题和区域
+    const dailyTitle = document.createElement('div');
+    dailyTitle.className = 'section-title';
+    dailyTitle.textContent = '📋 每日任务';
+    gardensContainer.appendChild(dailyTitle);
+
+    const dailyGroup = document.createElement('div');
+    dailyGroup.className = 'gardens daily-group';
+    const emojis = ['📚','🧮','🔤','⚽'];
+    data.categories.forEach((cat, idx) => {
+      const doneCount = cat.tasks.filter(t=>t.done).length;
+      const total = cat.tasks.length;
+      const allDone = doneCount === total;
+      const card = document.createElement('div');
+      card.className = 'garden-card';
+      card.dataset.catIndex = idx;
+      card.innerHTML = `<div class="garden-emoji">${emojis[idx]}</div><div class="garden-title">${cat.name}园</div><div class="task-progress">🌱 ${doneCount}/${total}</div>`;
+      if (!allDone) {
+        let zombieEmoji = '😈', zombieClass = 'zombie-healthy', bubbleText = '快来做任务！';
+        if (doneCount > 0) { zombieEmoji = '🤕'; zombieClass = 'zombie-injured'; bubbleText = '好痛…但我还在！'; }
+        const zombie = document.createElement('div'); zombie.className = `zombie-badge ${zombieClass}`; zombie.id = `zombie-${idx}`; zombie.textContent = zombieEmoji; card.appendChild(zombie);
+        const bubble = document.createElement('div'); bubble.className = 'zombie-bubble'; bubble.id = `bubble-${idx}`; bubble.textContent = bubbleText; card.appendChild(bubble);
+      } else {
+        const guard = document.createElement('div'); guard.className = 'plant-guard'; guard.textContent = '🛡️'; card.appendChild(guard);
+      }
+      card.addEventListener('click', () => openTaskModal(idx));
+      dailyGroup.appendChild(card);
+    });
+    gardensContainer.appendChild(dailyGroup);
+
+    // 每周任务区域
+    const weeklyTitle = document.createElement('div');
+    weeklyTitle.className = 'section-title';
+    weeklyTitle.textContent = '📅 每周任务';
+    gardensContainer.appendChild(weeklyTitle);
+
+    const weeklyGroup = document.createElement('div');
+    weeklyGroup.className = 'gardens';
+    const optCard = document.createElement('div');
+    optCard.className = 'garden-card weekly-card';
+    optCard.innerHTML = `<div class="garden-emoji">✨</div><div class="garden-title">每周任务</div><div class="task-progress">每周重置</div>`;
+    optCard.addEventListener('click', openOptionalModal);
+    weeklyGroup.appendChild(optCard);
+    gardensContainer.appendChild(weeklyGroup);
+
+    checkBonus();
+  }
+
+  function openTaskModal(catIndex) {
+    const cat = data.categories[catIndex];
+    document.getElementById('modalTitle').textContent = '🌿 ' + cat.name + ' 任务';
+    const modalTasks = document.getElementById('modalTasks');
+    modalTasks.innerHTML = '';
+    cat.tasks.forEach((task, tIdx) => {
+      const div = document.createElement('div');
+      div.className = `task-item ${task.done ? 'done' : ''}`;
+      div.innerHTML = `<span>${task.done ? '✅' : '🌱'} ${task.name} <small>(+${task.sun}☀️)</small></span>`;
+      const btn = document.createElement('button');
+      btn.className = 'task-btn';
+      btn.textContent = task.done ? '已完成' : '打卡';
+      btn.disabled = task.done;
+      btn.onclick = () => completeRequired(catIndex, tIdx);
+      div.appendChild(btn);
+      modalTasks.appendChild(div);
+    });
+    document.getElementById('taskModal').style.display = 'flex';
+  }
+
+  function completeRequired(catIdx, taskIdx) {
+    const cat = data.categories[catIdx];
+    const task = cat.tasks[taskIdx];
+    if (task.done) return;
+    const doneBefore = cat.tasks.filter(t=>t.done).length;
+    task.done = true;
+    data.sun += task.sun;
+    data.history.push({ date: getTodayStr(), amount: task.sun, reason: cat.name + ':' + task.name });
+    saveData(); updateSun();
+    openTaskModal(catIdx);
+    renderGardens();
+    const card = document.querySelector(`.daily-group .garden-card[data-cat-index="${catIdx}"]`);
+    const zombie = document.getElementById(`zombie-${catIdx}`);
+    if (zombie && card) {
+      if (doneBefore === 0 && cat.tasks.length > 1) {
+        const hammer = document.createElement('span'); hammer.className = 'hammer-strike'; hammer.textContent = '🔨'; card.appendChild(hammer);
+        setTimeout(() => {
+          hammer.remove();
+          if (zombie) { zombie.textContent = '🤕'; zombie.className = 'zombie-badge zombie-injured'; }
+          const bubble = document.getElementById(`bubble-${catIdx}`); if (bubble) bubble.textContent = '好痛…但我还在！';
+        }, 600);
+      } else if (doneBefore === cat.tasks.length - 1) {
+        const plant = document.createElement('span'); plant.className = 'plant-strike'; plant.textContent = ['🌻','🛡️','🌽','🍄'][catIdx%4]; card.appendChild(plant);
+        zombie.classList.add('zombie-fly');
+        const bubble = document.getElementById(`bubble-${catIdx}`); if (bubble) bubble.remove();
+        setTimeout(() => { plant.remove(); zombie.remove(); renderGardens(); }, 800);
+      }
+    }
+    if (allRequiredDone()) showAllCompleteEffect();
+  }
+
+  function openOptionalModal() {
+    document.getElementById('modalTitle').textContent = '📅 每周任务 (每周一重置)';
+    const modalTasks = document.getElementById('modalTasks');
+    modalTasks.innerHTML = '';
+    if (data.optionalTasks.length === 0) {
+      modalTasks.innerHTML = '<p>暂无每周任务，等待家长添加~</p>';
+    } else {
+      data.optionalTasks.forEach((task, idx) => {
+        const div = document.createElement('div');
+        div.className = `task-item ${task.done ? 'done' : ''}`;
+        div.innerHTML = `<span>${task.done ? '✅' : '⭐'} ${task.name} <small>(+${task.sun}☀️)</small></span>`;
+        const btn = document.createElement('button');
+        btn.className = 'task-btn';
+        btn.textContent = task.done ? '已完成' : '打卡';
+        btn.disabled = task.done;
+        btn.onclick = () => {
+          if (!task.done) {
+            task.done = true;
+            data.sun += task.sun;
+            data.history.push({ date: getTodayStr(), amount: task.sun, reason: '每周:' + task.name });
+            saveData(); updateSun();
+            openOptionalModal();
+            renderGardens();
+          }
+        };
+        div.appendChild(btn);
+        modalTasks.appendChild(div);
+      });
+    }
+    document.getElementById('taskModal').style.display = 'flex';
+  }
+
+  document.getElementById('closeModalBtn').addEventListener('click', () => {
+    document.getElementById('taskModal').style.display = 'none';
+    renderGardens();
+  });
+  window.addEventListener('click', (e) => { if (e.target === document.getElementById('taskModal')) { document.getElementById('taskModal').style.display = 'none'; renderGardens(); } });
+
+  function showAllCompleteEffect() {
+    for (let i=0; i<10; i++) {
+      setTimeout(() => {
+        const flower = document.createElement('div');
+        flower.textContent = ['🌸','🌼','🌺','🌻'][i%4];
+        flower.style.cssText = `position:absolute; pointer-events:none; font-size:1.5rem; animation: floatUp 2s forwards; left:${Math.random()*90}%; top:${Math.random()*70}%;`;
+        document.getElementById('childView').appendChild(flower);
+        setTimeout(() => flower.remove(), 2000);
+      }, i*100);
+    }
+  }
+
+  function checkBonus() {
+    if (!data.dailyBonusClaimed && allRequiredDone()) { bonusBtn.disabled = false; bonusBtn.textContent = '🎁 全勤+5'; }
+    else { bonusBtn.disabled = true; bonusBtn.textContent = data.dailyBonusClaimed ? '✅ 已领' : '🎁 全勤'; }
+  }
+  bonusBtn.onclick = ()=>{
+    if (!data.dailyBonusClaimed && allRequiredDone()) {
+      data.dailyBonusClaimed = true; data.sun += 5;
+      data.history.push({ date: getTodayStr(), amount: 5, reason: '全勤奖励' });
+      saveData(); updateSun(); bonusBtn.disabled = true; bonusBtn.textContent = '✅ 已领';
+      showFloat('+5☀️');
+    }
+  };
+  function showFloat(t) { const d=document.createElement('div'); d.textContent=t; d.style.cssText='position:fixed;top:40%;left:50%;font-size:2.5rem;color:#f7a81b;z-index:100;animation:flyUp 1s forwards;'; document.body.appendChild(d); setTimeout(()=>d.remove(),1000); }
+
+  function renderShop() {
+    gardensContainer.innerHTML = '<h3 style="padding:15px;">🛒 Pony的杂货铺</h3>';
+    data.shopItems.forEach(item => {
+      const div = document.createElement('div'); div.style.cssText='background:#fff6e5;border:4px solid #8b5a2b;border-radius:20px;padding:10px;margin:10px 0;display:flex;justify-content:space-between;';
+      div.innerHTML = `<div><strong>${item.name}</strong><div>${item.desc||''}</div><div>💰 ${item.cost}☀️</div></div>`;
+      const btn = document.createElement('button'); btn.textContent='兑换'; btn.onclick=()=>exchange(item); div.appendChild(btn);
+      gardensContainer.appendChild(div);
+    });
+  }
+  function exchange(item) {
+    if (data.sun < item.cost) { alert('阳光不足'); return; }
+    if (item.needApproval) {
+      data.pendingApprovals.push({ id: generateId(), itemId: item.id, itemName: item.name, cost: item.cost, date: getTodayStr(), status: 'pending' });
+      saveData(); alert('已提交申请');
+    } else {
+      if (item.stock === 0) { alert('售罄'); return; }
+      data.sun -= item.cost; if (item.stock > 0) item.stock--;
+      data.history.push({ date: getTodayStr(), amount: -item.cost, reason: '兑换' + item.name });
+      saveData(); updateSun(); alert('兑换成功！'); renderShop();
+    }
+  }
+  function renderHistory() {
+    gardensContainer.innerHTML = '<h3>📜 最近记录</h3>';
+    [...data.history].reverse().slice(0, 30).forEach(h => {
+      const d = document.createElement('div'); d.style.padding='6px'; d.textContent = `${h.date} ${h.reason} ${h.amount>0?'+'+h.amount:h.amount}☀️`; gardensContainer.appendChild(d);
+    });
+  }
+  function switchView(v) {
+    view = v; navBtns.forEach(b=>b.classList.remove('active')); document.querySelector(`[data-view="${v}"]`).classList.add('active');
+    if (v === 'garden') renderGardens();
+    else if (v === 'shop') renderShop();
+    else if (v === 'history') renderHistory();
+  }
+  navBtns.forEach(b=>b.addEventListener('click', ()=>switchView(b.dataset.view)));
+
+  // 家长模式
+  const parentEntry = document.getElementById('parentEntry');
+  let clicks=0, timer;
+  parentEntry.onclick = ()=>{
+    clicks++; if (clicks>=5) { clearTimeout(timer); clicks=0; const p=prompt('密码'); if(p===data.password){ document.getElementById('childView').style.display='none'; document.getElementById('parentView').style.display='block'; renderParent(); } else alert('错误'); }
+    else { clearTimeout(timer); timer=setTimeout(()=>clicks=0,1500); }
+  };
+  document.getElementById('closeParentBtn').onclick = ()=>{
+    document.getElementById('parentView').style.display='none'; document.getElementById('childView').style.display='block';
+    loadData(); updateSun(); renderGardens(); checkBonus();
+  };
+  function renderParent() {
+    renderParentCategories(); renderParentOptional(); renderParentShop(); renderApprovals(); renderStats();
+    document.getElementById('newPassword').value='';
+  }
+  function renderParentCategories() {
+    const c = document.getElementById('parentCategories'); c.innerHTML='';
+    data.categories.forEach((cat,idx)=>{
+      const d=document.createElement('div'); d.style.border='2px solid #7b5a2b'; d.style.padding='8px'; d.style.margin='5px';
+      d.innerHTML=`<strong>${cat.name}</strong> <button data-delcat="${idx}">❌</button>`;
+      const tl=document.createElement('div');
+      cat.tasks.forEach((t,i)=>{
+        const r=document.createElement('div'); r.style.display='flex'; r.style.gap='5px';
+        r.innerHTML=`<input value="${t.name}" data-cat="${idx}" data-task="${i}" class="tname"><input type="number" value="${t.sun}" class="tsun" data-cat="${idx}" data-task="${i}"><button data-del="${idx}-${i}">🗑️</button>${t.done?`<button data-undo="${idx}-${i}">↩️撤销</button>`:''}`;
+        tl.appendChild(r);
+      });
+      d.appendChild(tl); d.innerHTML+='<button data-addtask="'+idx+'">➕任务</button>'; c.appendChild(d);
+    });
+    c.querySelectorAll('.tname').forEach(inp=>{ inp.onchange=()=>{ const ca=+inp.dataset.cat, ta=+inp.dataset.task; data.categories[ca].tasks[ta].name=inp.value; saveData(); }; });
+    c.querySelectorAll('.tsun').forEach(inp=>{ inp.onchange=()=>{ const ca=+inp.dataset.cat, ta=+inp.dataset.task; data.categories[ca].tasks[ta].sun=+inp.value||10; saveData(); }; });
+    c.querySelectorAll('[data-del]').forEach(b=>{ b.onclick=()=>{ const [ca,ta]=b.dataset.del.split('-').map(Number); data.categories[ca].tasks.splice(ta,1); saveData(); renderParentCategories(); }; });
+    c.querySelectorAll('[data-delcat]').forEach(b=>{ b.onclick=()=>{ if(confirm('删除分类？')){ data.categories.splice(+b.dataset.delcat,1); saveData(); renderParentCategories(); } }; });
+    c.querySelectorAll('[data-addtask]').forEach(b=>{ b.onclick=()=>{ const n=prompt('任务名'); if(n){ data.categories[+b.dataset.addtask].tasks.push({id:generateId(),name:n,sun:10,done:false}); saveData(); renderParentCategories(); } }; });
+    c.querySelectorAll('[data-undo]').forEach(b=>{ b.onclick=()=>{ const [ca,ta]=b.dataset.undo.split('-').map(Number); const t=data.categories[ca].tasks[ta]; if(t.done && confirm('撤销？')){ data.sun=Math.max(0,data.sun-t.sun); t.done=false; if(data.dailyBonusClaimed && !allRequiredDone()){ data.sun=Math.max(0,data.sun-5); data.dailyBonusClaimed=false; } data.history.push({date:getTodayStr(),amount:-t.sun,reason:'撤销'+t.name}); saveData(); updateSun(); renderParentCategories(); renderGardens(); } }; });
+  }
+  document.getElementById('addCategoryBtn').onclick = ()=>{ const n=prompt('分类名'); if(n){ data.categories.push({name:n,tasks:[]}); saveData(); renderParentCategories(); } };
+
+  function renderParentOptional() {
+    const c = document.getElementById('parentOptionalTasks'); c.innerHTML='';
+    data.optionalTasks.forEach((t,i)=>{
+      const d=document.createElement('div'); d.style.display='flex'; d.style.gap='5px';
+      d.innerHTML=`<input value="${t.name}" data-optidx="${i}" class="optname"><input type="number" value="${t.sun}" class="optsun" data-optidx="${i}"><button data-delopt="${i}">🗑️</button>`;
+      c.appendChild(d);
+    });
+    c.querySelectorAll('.optname').forEach(inp=>{ inp.onchange=()=>{ data.optionalTasks[+inp.dataset.optidx].name=inp.value; saveData(); }; });
+    c.querySelectorAll('.optsun').forEach(inp=>{ inp.onchange=()=>{ data.optionalTasks[+inp.dataset.optidx].sun=+inp.value||10; saveData(); }; });
+    c.querySelectorAll('[data-delopt]').forEach(b=>{ b.onclick=()=>{ data.optionalTasks.splice(+b.dataset.delopt,1); saveData(); renderParentOptional(); }; });
+  }
+  document.getElementById('addOptionalTaskBtn').onclick = ()=>{ const n=prompt('每周任务名'); if(n){ data.optionalTasks.push({id:generateId(),name:n,sun:15,done:false}); saveData(); renderParentOptional(); } };
+
+  function renderParentShop() {
+    const c=document.getElementById('parentShopItems'); c.innerHTML='';
+    data.shopItems.forEach((item,i)=>{
+      const d=document.createElement('div'); d.style.border='2px solid #7b5a2b'; d.style.padding='5px';
+      d.innerHTML=`<input value="${item.name}" data-si="${i}" class="sname"><input type="number" value="${item.cost}" class="scost" data-si="${i}"><label><input type="checkbox" class="sapp" data-si="${i}" ${item.needApproval?'checked':''}>需审批</label><button data-delsi="${i}">删除</button>`;
+      c.appendChild(d);
+    });
+    c.querySelectorAll('.sname').forEach(i=>{ i.onchange=()=>{ data.shopItems[+i.dataset.si].name=i.value; saveData(); }; });
+    c.querySelectorAll('.scost').forEach(i=>{ i.onchange=()=>{ data.shopItems[+i.dataset.si].cost=+i.value||0; saveData(); }; });
+    c.querySelectorAll('.sapp').forEach(i=>{ i.onchange=()=>{ data.shopItems[+i.dataset.si].needApproval=i.checked; saveData(); }; });
+    c.querySelectorAll('[data-delsi]').forEach(b=>{ b.onclick=()=>{ data.shopItems.splice(+b.dataset.delsi,1); saveData(); renderParentShop(); }; });
+  }
+  document.getElementById('addShopItemBtn').onclick = ()=>{ data.shopItems.push({id:generateId(),name:'新商品',cost:50,desc:'',needApproval:true,stock:-1}); saveData(); renderParentShop(); };
+
+  function renderApprovals() {
+    const c=document.getElementById('approvalList'); c.innerHTML='';
+    const pending=data.pendingApprovals.filter(a=>a.status==='pending');
+    if(!pending.length) { c.innerHTML='无'; return; }
+    pending.forEach(a=>{
+      const d=document.createElement('div'); d.innerHTML=`${a.itemName} (${a.cost}☀️) <button data-ap="${a.id}">✅</button><button data-rj="${a.id}">❌</button>`;
+      c.appendChild(d);
+    });
+    c.querySelectorAll('[data-ap]').forEach(b=>{ b.onclick=()=>{ const a=data.pendingApprovals.find(x=>x.id===b.dataset.ap); if(a&&data.sun>=a.cost){ data.sun-=a.cost; a.status='approved'; data.history.push({date:getTodayStr(),amount:-a.cost,reason:'兑换'+a.itemName}); saveData(); updateSun(); renderApprovals(); } else alert('阳光不足'); }; });
+    c.querySelectorAll('[data-rj]').forEach(b=>{ b.onclick=()=>{ const a=data.pendingApprovals.find(x=>x.id===b.dataset.rj); if(a)a.status='rejected'; saveData(); renderApprovals(); }; });
+  }
+
+  function renderStats() {
+    const area = document.getElementById('statsArea');
+    const today = new Date();
+    const weekStart = new Date(today); weekStart.setDate(today.getDate()-today.getDay()+1);
+    const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
+    const totalReq = data.categories.reduce((s,cat)=>s+cat.tasks.length,0);
+    let html = '<h4>本周统计</h4><table class="stats-table"><tr><th>日期</th><th>必做完成</th><th>每周完成</th><th>阳光</th><th>全勤</th></tr>';
+    for(let d=new Date(weekStart); d<=today; d.setDate(d.getDate()+1)) {
+      const ds = d.toISOString().split('T')[0];
+      const dayHistory = data.history.filter(h=>h.date===ds);
+      const reqDone = dayHistory.filter(h=>h.amount>0 && !h.reason.startsWith('每周') && !h.reason.startsWith('兑换') && h.reason!=='全勤奖励').length;
+      const optDone = dayHistory.filter(h=>h.reason.startsWith('每周')).length;
+      const sunEarned = dayHistory.reduce((s,h)=>s+(h.amount>0?h.amount:0),0);
+      const allDone = reqDone >= totalReq;
+      html += `<tr><td>${ds}</td><td>${reqDone}</td><td>${optDone}</td><td>${sunEarned}</td><td>${allDone?'✅':'❌'}</td></tr>`;
+    }
+    html += '</table><h4>本月汇总</h4><table class="stats-table"><tr><th>日期</th><th>必做</th><th>每周</th><th>阳光</th></tr>';
+    for(let d=new Date(monthStart); d<=today; d.setDate(d.getDate()+1)) {
+      const ds = d.toISOString().split('T')[0];
+      const dayHistory = data.history.filter(h=>h.date===ds);
+      const reqDone = dayHistory.filter(h=>h.amount>0 && !h.reason.startsWith('每周') && !h.reason.startsWith('兑换') && h.reason!=='全勤奖励').length;
+      const optDone = dayHistory.filter(h=>h.reason.startsWith('每周')).length;
+      const sunEarned = dayHistory.reduce((s,h)=>s+(h.amount>0?h.amount:0),0);
+      html += `<tr><td>${ds}</td><td>${reqDone}</td><td>${optDone}</td><td>${sunEarned}</td></tr>`;
+    }
+    html += '</table>';
+    area.innerHTML = html;
+  }
+
+  document.getElementById('savePasswordBtn').onclick = ()=>{ const p=document.getElementById('newPassword').value; if(p){ data.password=p; saveData(); alert('已更新'); } };
+  document.getElementById('exportDataBtn').onclick = ()=>{ const b=new Blob([JSON.stringify(data)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='学习花园_'+getTodayStr()+'.json'; a.click(); };
+  document.getElementById('importDataBtn').onclick = ()=>document.getElementById('importFileInput').click();
+  document.getElementById('importFileInput').onchange = function(e){ const f=e.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=ev=>{ try{ const imp=JSON.parse(ev.target.result); if(imp.categories){ if(confirm('导入覆盖？')){ data=imp; saveData(); alert('成功'); renderParent(); } } }catch(ex){alert('失败');} }; r.readAsText(f); };
+
+  const style = document.createElement('style');
+  style.textContent = `@keyframes flyUp{0%{opacity:1;transform:translate(-50%,0) scale(1);}100%{opacity:0;transform:translate(-50%,-80px) scale(1.8);}} @keyframes floatUp{0%{opacity:1;transform:translateY(0);}100%{opacity:0;transform:translateY(-40px);}}`;
+  document.head.appendChild(style);
+
+  loadData(); updateSun(); renderGardens(); checkBonus();
+})();
+</script>
+</body>
+</html>
